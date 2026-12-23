@@ -22,7 +22,7 @@
 </div>
 <nav class="mobile-nav"><button class="active" data-page="feed"><span>⌂</span>Главная</button><button data-page="search"><span>⌕</span>Поиск</button><button data-page="upload"><span>＋</span>Создать</button><button data-page="following"><span>♡</span>Подписки</button><button data-page="profile"><span>◉</span>Профиль</button></nav>
 </div>
-<div class="modalback" id="authModal"><div class="modal"><div style="display:flex;justify-content:space-between"><div><h2 id="authTitle">Добро пожаловать</h2><p class="sub">Войди или создай аккаунт VYBE.</p></div><button class="close" data-close="authModal">×</button></div><div class="field"><label>Электронная почта</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div><div class="field"><label>Пароль</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Не менее 8 символов"></div><div class="field hidden" id="signupNameField"><label>Имя пользователя</label><input id="signupName" maxlength="24" placeholder="Например, danil_vybe"></div><button class="btn primary" id="authSubmit" style="width:100%">Войти</button><div class="modalfoot"><span class="status" id="authMessage">Пароль должен быть не менее 8 символов.</span><button class="btn ghost" id="switchAuth">Создать аккаунт</button></div></div></div>
+<div class="modalback" id="authModal"><div class="modal"><div style="display:flex;justify-content:space-between"><div><h2 id="authTitle">Добро пожаловать</h2><p class="sub">Войди или создай аккаунт VYBE по нику и паролю.</p></div><button class="close" data-close="authModal">×</button></div><div class="field"><label>Ник</label><input id="authUsername" type="text" autocomplete="username" maxlength="24" placeholder="Например, danil_vybe"></div><div class="field"><label>Пароль</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Не менее 8 символов"></div><button class="btn primary" id="authSubmit" style="width:100%">Войти</button><div class="modalfoot"><span class="status" id="authMessage">Пароль должен быть не менее 8 символов.</span><button class="btn ghost" id="switchAuth">Создать аккаунт</button></div></div></div>
 <div class="modalback" id="editModal"><div class="modal"><div style="display:flex;justify-content:space-between"><h2>Настроить профиль</h2><button class="close" data-close="editModal">×</button></div><div class="field"><label>Имя пользователя</label><input id="editName" maxlength="24"></div><div class="field"><label>О себе</label><textarea id="editBio" maxlength="160" placeholder="Пара слов о себе…"></textarea></div><button class="btn primary" id="saveProfile" style="width:100%">Сохранить</button></div></div>
 <div class="modalback" id="commentsModal"><div class="modal"><div style="display:flex;justify-content:space-between"><h2>Комментарии</h2><button class="close" data-close="commentsModal">×</button></div><div class="commentlist" id="commentList"></div><div class="field"><input id="commentText" maxlength="300" placeholder="Написать комментарий…"></div><button class="btn primary" id="sendComment">Отправить</button></div></div><div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -52,8 +52,33 @@ async function search(){if(!db)return;const term=$('searchInput').value.trim();i
 function go(page){document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));$('page-'+page).classList.remove('hidden');document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));if(page==='profile'&&!user)modal('authModal');if(page==='upload'&&!user)modal('authModal')}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>modal(b.dataset.close,false));$('authTop').onclick=()=>modal('authModal');$('createBtn').onclick=()=>go('upload');$('searchTop').onclick=()=>go('search');$('publishBtn').onclick=publish;$('searchInput').oninput=()=>{clearTimeout(window.st);window.st=setTimeout(search,350)};
 document.querySelectorAll('[data-feed]').forEach(b=>b.onclick=()=>{feedMode=b.dataset.feed;document.querySelectorAll('[data-feed]').forEach(x=>x.classList.toggle('active',x===b));loadFeed()});
-$('switchAuth').onclick=()=>{authMode=authMode==='login'?'signup':'login';$('authTitle').textContent=authMode==='login'?'Добро пожаловать':'Создать аккаунт';$('authSubmit').textContent=authMode==='login'?'Войти':'Зарегистрироваться';$('signupNameField').classList.toggle('hidden',authMode!=='signup');$('switchAuth').textContent=authMode==='login'?'Создать аккаунт':'Уже есть аккаунт?';$('authMessage').textContent=authMode==='login'?'Войди в свой аккаунт.':'После регистрации подтверди почту, если это потребуется.'};
-$('authSubmit').onclick=async()=>{if(!db){toast('Сначала добавь Supabase anon key');return}const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||password.length<8){toast('Проверь почту и пароль (от 8 символов)');return}let r;if(authMode==='signup'){const username=$('signupName').value.trim();if(!/^[a-zA-Z0-9_]{3,24}$/.test(username)){toast('Ник: 3–24 символа, латиница, цифры или _');return}r=await db.auth.signUp({email,password,options:{data:{username}}});if(!r.error&&r.data.user){const ins=await db.from('profiles').upsert({id:r.data.user.id,username});if(ins.error)toast(ins.error.message);else toast('Аккаунт создан. Проверь почту для подтверждения.');}}else r=await db.auth.signInWithPassword({email,password});if(r.error)toast(r.error.message);else{modal('authModal',false);toast(authMode==='signup'?'Проверь почту':'Ты вошёл в VYBE')}};
+$('switchAuth').onclick=()=>{authMode=authMode==='login'?'signup':'login';$('authTitle').textContent=authMode==='login'?'Добро пожаловать':'Создать аккаунт';$('authSubmit').textContent=authMode==='login'?'Войти':'Зарегистрироваться';$('switchAuth').textContent=authMode==='login'?'Создать аккаунт':'Уже есть аккаунт?';$('authMessage').textContent=authMode==='login'?'Войди в свой аккаунт.':'После регистрации подтверди почту, если это потребуется.'};
+$('authSubmit').onclick=async()=>{
+ if(!db){toast('Supabase не подключён');return}
+ const username=$('authUsername').value.trim().toLowerCase();
+ const password=$('authPassword').value;
+ if(!/^[a-z0-9_]{3,24}$/.test(username)){toast('Ник: 3–24 символа, латиница, цифры или _');return}
+ if(password.length<8){toast('Пароль должен быть не короче 8 символов');return}
+ // Supabase Auth использует email как идентификатор. VYBE показывает только ник.
+ const loginEmail=username+'@accounts.vybe-login.com';
+ let r;
+ if(authMode==='signup'){
+   const check=await db.from('profiles').select('id').eq('username',username).maybeSingle();
+   if(check.error){toast('Не удалось проверить ник: '+check.error.message);return}
+   if(check.data){toast('Этот ник уже занят. Придумай другой.');return}
+   r=await db.auth.signUp({email:loginEmail,password,options:{data:{username,display_name:username}}});
+   if(!r.error&&r.data.user){
+     const ins=await db.from('profiles').upsert({id:r.data.user.id,username,display_name:username}).select().single();
+     if(ins.error){toast('Аккаунт создан, но профиль не сохранился: '+ins.error.message);return}
+   }
+ }else{
+   r=await db.auth.signInWithPassword({email:loginEmail,password});
+ }
+ if(r.error){toast(r.error.message);return}
+ if(authMode==='signup'&&!r.data.session){toast('Нужно отключить подтверждение Email в настройках Supabase Auth.');return}
+ modal('authModal',false);
+ toast(authMode==='signup'?'Аккаунт VYBE создан!':'Ты вошёл в VYBE');
+};
 $('editProfile').onclick=()=>{if(requireUser())modal('editModal')};$('saveProfile').onclick=async()=>{if(!requireUser())return;const username=$('editName').value.trim(),bio=$('editBio').value.trim();if(!/^[a-zA-Z0-9_]{3,24}$/.test(username)){toast('Ник: 3–24 символа, латиница, цифры или _');return}const {data,error}=await db.from('profiles').update({username,bio}).eq('id',user.id).select().single();if(error)toast(error.message);else{profile=data;renderUser();modal('editModal',false);toast('Профиль сохранён')}};
 $('sendComment').onclick=async()=>{if(!requireUser())return;const body=$('commentText').value.trim();if(!body)return;const {error}=await db.from('comments').insert({video_id:activeCommentVideo,user_id:user.id,body});if(error)toast(error.message);else{$('commentText').value='';openComments(activeCommentVideo);loadFeed()}};
 init();
