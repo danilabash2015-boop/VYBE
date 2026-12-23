@@ -27,9 +27,9 @@
 <div class="modalback" id="commentsModal"><div class="modal"><div style="display:flex;justify-content:space-between"><h2>Комментарии</h2><button class="close" data-close="commentsModal">×</button></div><div class="commentlist" id="commentList"></div><div class="field"><input id="commentText" maxlength="300" placeholder="Написать комментарий…"></div><button class="btn primary" id="sendComment">Отправить</button></div></div><div class="toast" id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-// VYBE: укажи публичный anon key своего Supabase-проекта в SUPABASE_ANON_KEY.
-const SUPABASE_URL='https://jbvoqlopihpdiqirnbqu.supabase.co';
-const SUPABASE_ANON_KEY='PASTE_YOUR_SUPABASE_ANON_KEY_HERE';
+// VYBE: подключён Supabase Publishable Key (публичный ключ для браузера).
+const SUPABASE_URL='https://vfqubqkcarhwiyxqjigx.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_kCx8S1ATfHl2ou4-JAM9xw_tkwbjc3Y';
 let db=null,user=null,profile=null,feedMode='popular',activeCommentVideo=null,authMode='login',posts=[];
 const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),3000)}function modal(id,on=true){$(id).classList.toggle('show',on)}function initials(s){return (s||'V').trim().slice(0,1).toUpperCase()}
